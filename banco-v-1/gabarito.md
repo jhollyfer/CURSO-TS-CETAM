@@ -13,6 +13,8 @@ Vai ser um papo de um para um, comigo. Eu escolho uma das três soluções deste
 
 Não adianta decorar. Eu vou perguntar coisas como "e se eu apagar essa linha?" ou "por que aqui é `let` e ali é `const`?". Quem entendeu o código responde na hora. Quem decorou trava.
 
+E a conversa não para no código das três soluções. Elas são o ponto de partida. A partir delas eu vou puxar os conceitos que estão por trás: valor e referência, cópia rasa, função pura, `NaN`, ponto flutuante, tipos de união, testes. Esses assuntos estão na seção [Além das soluções](#além-das-soluções-o-que-você-precisa-estudar), e é ela que separa quem só leu o guia de quem estudou de verdade.
+
 Não existe solução certa entre as três. Todas funcionam, passam na sequência de teste e no `pnpm typecheck`. Se eu te der a solução de que você menos gosta, está tudo bem dizer isso, desde que explique o porquê. Saber apontar o defeito de um código também conta como defesa.
 
 ## Como estudar este guia
@@ -21,6 +23,7 @@ Não existe solução certa entre as três. Todas funcionam, passam na sequênci
 2. Para cada solução, copie o código para o seu `modulos.ts`, rode o programa e faça a sequência de teste do enunciado.
 3. Faça os experimentos de cada seção. Eles mostram o que quebra quando uma decisão é desfeita, e é exatamente sobre isso que eu vou perguntar.
 4. Tente responder às perguntas de cada solução em voz alta, sem olhar o guia. Depois confira o que uma boa resposta precisa mostrar.
+5. Estude os assuntos de [Além das soluções](#além-das-soluções-o-que-você-precisa-estudar): leia as páginas indicadas e faça os exercícios. Isso não é opcional.
 
 ## A base que as três soluções têm em comum
 
@@ -457,6 +460,147 @@ validarSaque(100, 100); // undefined, pode sacar o saldo inteiro
 
 Na conversa, é provável que eu peça para você comparar a solução que te dei com uma das outras. Ter esta tabela na cabeça ajuda bastante.
 
+## Além das soluções: o que você precisa estudar
+
+Saber explicar as três soluções é o mínimo. Cada uma delas se apoia em conceitos que valem para qualquer programa, e é sobre eles que a conversa vai aprofundar. Para cada assunto abaixo tem o que você precisa entender, onde ler, um exercício e o tipo de pergunta que eu posso fazer.
+
+### 1. Valor e referência
+
+**O que entender.** Número, texto, booleano, `undefined` e `null` são primitivos: quando vão para uma variável ou para um parâmetro, vão como cópia. Objetos e arrays vão como referência, ou seja, as duas variáveis apontam para a mesma coisa na memória. Isso explica por que `push` no parâmetro altera o `cliente.operacoes` e `saldo = saldo + valor` não altera o `cliente.saldo`.
+
+**Onde ler.** [MDN: Primitivo](https://developer.mozilla.org/pt-BR/docs/Glossary/Primitive).
+
+**Exercício.** Sem rodar, diga o que aparece no console. Depois rode e confira.
+
+```ts
+const a = [1, 2];
+const b = a;
+b.push(3);
+console.log(a);
+
+let c = 5;
+let d = c;
+d = d + 1;
+console.log(c);
+```
+
+**Pode cair.** *"Se `a === b` dá `true` no exemplo acima, o que isso diz sobre as duas variáveis?"* e *"Por que `[1, 2] === [1, 2]` dá `false`?"*
+
+### 2. Cópia rasa (e por que o spread não copia tudo)
+
+**O que entender.** O `...` cria uma lista ou um objeto novo, mas só no primeiro nível. Se lá dentro tiver outro objeto, a cópia guarda a referência para o mesmo objeto interno. Isso se chama cópia rasa.
+
+```ts
+const original = { tipo: "SAQUE", erro: { mensagem: "a" } };
+const copia = { ...original };
+copia.erro.mensagem = "x";
+console.log(original.erro.mensagem); // "x", o original mudou
+```
+
+Nas três soluções isso não causa problema, porque nenhuma delas altera uma operação depois de criada. Mas é o tipo de detalhe que pega quem acha que o spread "protege tudo".
+
+**Onde ler.** [MDN: Sintaxe de espalhamento](https://developer.mozilla.org/pt-BR/docs/Web/JavaScript/Reference/Operators/Spread_syntax) e [MDN: structuredClone](https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone), que faz a cópia profunda.
+
+**Exercício.** Em `[...operacoes, operacao]`, as operações dentro da lista nova são cópias ou as mesmas da lista antiga? Escreva um código que prove a sua resposta.
+
+**Pode cair.** *"Se alguém fizer `resultado.operacoes[0].valor = 999` no `index.ts`, a lista antiga muda?"*
+
+### 3. Função pura e efeito colateral
+
+**O que entender.** Uma função pura sempre devolve o mesmo resultado para os mesmos parâmetros e não mexe em nada fora dela. Mexer em algo de fora (alterar uma variável global, escrever no console, gravar em arquivo) é efeito colateral. O trabalho inteiro foi um passo nessa direção: as funções pararam de alterar o `cliente`.
+
+Só que ainda não chegamos lá. Chame `depositar(0, [], 50)` duas vezes e compare o campo `data`: o resultado é diferente, porque `new Date()` lê o relógio do computador. Então `sacar` e `depositar` **ainda não são puras**. E `visualizarSaldo` também não é, porque escreve no console.
+
+**Exercício.** Mude a assinatura do `depositar` para receber a data por parâmetro: `depositar(saldo, operacoes, valor, data)`. Quem passaria a chamar `new Date()`? O que melhora e o que piora?
+
+**Pode cair.** *"A sua função é pura? Prove."* e *"Por que uma função pura é mais fácil de testar?"*
+
+### 4. `NaN` e conversão de texto em número
+
+**O que entender.** `Number()` converte texto em número, mas tem comportamentos que surpreendem:
+
+```ts
+Number("10");    // 10
+Number(" 10 ");  // 10, os espaços são ignorados
+Number("");      // 0, e não NaN
+Number("1e3");   // 1000
+Number("10,50"); // NaN, a vírgula não é aceita
+Number("abc");   // NaN
+```
+
+E o `NaN` tem duas manias: qualquer comparação com ele dá `false`, e ele não é igual nem a ele mesmo (`NaN === NaN` é `false`). Por isso o guia usa `!(valor > 0)`, e por isso o saque de `abc` passa.
+
+**Onde ler.** [MDN: NaN](https://developer.mozilla.org/pt-BR/docs/Web/JavaScript/Reference/Global_Objects/NaN) e [MDN: Number.isFinite](https://developer.mozilla.org/pt-BR/docs/Web/JavaScript/Reference/Global_Objects/Number/isFinite).
+
+**Exercício.** Um brasileiro digita `10,50` para depositar dez reais e cinquenta centavos. O que acontece no programa hoje? Como você faria esse valor ser aceito?
+
+**Pode cair.** *"O que acontece se a pessoa apertar Enter sem digitar nada no depósito?"* A resposta não é "dá `NaN`". Rode e veja.
+
+### 5. Ponto flutuante e dinheiro
+
+**O que entender.** O JavaScript guarda números com casas decimais em binário, e alguns valores não cabem exatos. O resultado clássico é `0.1 + 0.2`, que dá `0.30000000000000004`. As três soluções têm esse problema: depositar `0.1` e depois `0.2` deixa o saldo com uma sujeira no fim. O [readme](readme.md) já pede precisão de centavos.
+
+A saída mais comum em sistemas de dinheiro é guardar tudo em **centavos inteiros**: R$ 10,50 vira `1050`. Com inteiros a conta é exata, e só na hora de mostrar é que se divide por 100.
+
+**Onde ler.** [The Floating-Point Guide](https://floating-point-gui.de/), em inglês, curto e direto.
+
+**Exercício.** Chame `depositar(0, [], 0.1)` e, com o saldo devolvido, chame `depositar(saldo, [], 0.2)`. Mostre o saldo sem formatar. Depois pense: o que teria que mudar no `cliente`, no `index.ts` e no `formatarMoeda` para trabalhar em centavos?
+
+**Pode cair.** *"Por que o `formatarMoeda` esconde esse problema na tela?"*
+
+### 6. Tipos de união e estreitamento
+
+**O que entender.** `string | undefined` quer dizer "ou um, ou outro". Enquanto o TypeScript não sabe qual dos dois é, ele só deixa você fazer o que vale para os dois. Depois de um `if (erro !== undefined)`, ele sabe que ali dentro `erro` é `string`. Isso se chama estreitamento (*narrowing*). O campo `tipo: "SAQUE" | "DEPOSITO"` da `Operacao` também é uma união, só que de textos fixos.
+
+**Onde ler.** [TypeScript Handbook: tipos de união](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#union-types) e [Narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html).
+
+**Exercício.** Na solução 3, dentro do `if (erro !== undefined)`, passe o mouse sobre `erro` no editor e veja o tipo. Faça o mesmo fora do `if`. Depois tente escrever `tipo: "PIX"` numa operação e leia o erro que aparece.
+
+**Pode cair.** *"Por que o TypeScript não deixa eu escrever `tipo: "PIX"`? O que eu teria que mudar?"*
+
+### 7. Escopo de bloco, `let` e `const`
+
+**O que entender.** `let` e `const` existem só dentro do bloco `{ }` onde foram criadas. Um `switch` inteiro é um bloco só, e é por isso que dois `const valor` em `case` diferentes, sem chaves, dão erro. `const` não deixa reatribuir a variável, mas não impede de mexer no conteúdo de um objeto ou array: `const lista = []` aceita `lista.push(1)`.
+
+**Onde ler.** [MDN: let](https://developer.mozilla.org/pt-BR/docs/Web/JavaScript/Reference/Statements/let).
+
+**Exercício.** Escreva `const operacoes = []` e tente `operacoes.push(1)` e depois `operacoes = [1]`. Explique por que um funciona e o outro não.
+
+**Pode cair.** *"Se `const` não deixa mudar, por que dá para fazer `push` numa lista `const`?"*
+
+### 8. Responsabilidade de cada parte
+
+**O que entender.** O trabalho dividiu o programa em papéis. O `index.ts` conversa com a pessoa e guarda o estado. O `modulos.ts` sabe as regras do banco. O `tipos.ts` descreve os dados. Cada solução corta esses papéis de um jeito: a solução 3 vai mais longe, separando validar de registrar. Essa ideia de cada parte ter um motivo só para mudar aparece com o nome de *princípio da responsabilidade única*.
+
+**Exercício.** Imagine que o banco passou a cobrar uma taxa de R$ 1,00 por saque. Em qual arquivo e em qual função isso entraria em cada uma das três soluções? Em qual delas a mudança fica mais fácil?
+
+**Pode cair.** *"Se amanhã o banco tiver uma tela web em vez do terminal, o que do seu código aproveita e o que precisa ser reescrito?"*
+
+### 9. Testar sem rodar o menu
+
+**O que entender.** Como as funções agora recebem tudo por parâmetro, dá para testar sem abrir o programa e digitar valores. O próprio Node tem um executor de testes embutido.
+
+```ts
+// banco-v-1/modulos.test.ts
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { depositar } from "./modulos";
+
+test("depósito de 50 numa conta com 100 deixa 150", () => {
+  const resultado = depositar(100, [], 50);
+  assert.equal(resultado.saldo, 150);
+  assert.equal(resultado.operacoes.length, 1);
+});
+```
+
+Rode com `pnpm tsx --test banco-v-1/modulos.test.ts`.
+
+**Onde ler.** [Node.js: test runner](https://nodejs.org/api/test.html), em inglês.
+
+**Exercício.** Escreva um teste para cada linha da tabela "Como testar" do enunciado. Depois escreva um teste que prove que `depositar` não altera a lista que recebeu.
+
+**Pode cair.** *"Como você provaria, com um teste, que a sua função não usa `push`?"* e *"Por que era difícil testar a versão antiga, que lia `cliente` direto?"*
+
 ## Perguntas que valem para qualquer solução
 
 São as perguntas da defesa do enunciado. Abaixo está o que eu espero ouvir em cada uma, mas responda com as suas palavras.
@@ -505,4 +649,9 @@ Se eu perguntar "qual problema o seu código ainda tem?", esta é uma ótima res
 - [ ] dizer o que o `...` faz numa lista e num objeto;
 - [ ] apontar uma vantagem e uma fraqueza de cada uma das três soluções;
 - [ ] dizer o que quebra em cada experimento deste guia, e por quê;
-- [ ] mostrar as duas falhas que continuam nas três soluções e como corrigi-las.
+- [ ] mostrar as duas falhas que continuam nas três soluções e como corrigi-las;
+- [ ] explicar por que o spread faz uma cópia rasa e quando isso vira problema;
+- [ ] dizer se `sacar` e `depositar` são funções puras, e o que falta para serem;
+- [ ] prever o que `Number()` devolve para `""`, `"10,50"` e `"abc"`;
+- [ ] explicar o `0.1 + 0.2` e por que dinheiro costuma ser guardado em centavos;
+- [ ] escrever pelo menos um teste para `sacar` ou `depositar` com o `node:test`.
