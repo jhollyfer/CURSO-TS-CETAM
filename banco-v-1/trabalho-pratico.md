@@ -2,9 +2,9 @@
 
 ## Contexto
 
-Hoje as funções `sacar`, `depositar` e `visualizarSaldo` em [modulos.ts](modulos.ts) leem e alteram direto a constante `cliente`, que vem de [constantes.ts](constantes.ts). Com isso, elas só funcionam para essa conta e são difíceis de testar.
+Hoje as funções `sacar`, `depositar` e `visualizarSaldo`, em [modulos.ts](modulos.ts), leem e alteram direto a constante `cliente`, que vem de [constantes.ts](constantes.ts). Por isso elas só funcionam para essa conta, e testar qualquer uma delas sem mexer no cliente de verdade fica complicado.
 
-A função `visualizarExtrato` já segue outro caminho: ela não importa nada de `cliente`. Recebe as operações por parâmetro e trabalha só com o que recebeu.
+A `visualizarExtrato` já faz diferente. Ela não importa nada de `cliente`: recebe as operações por parâmetro e trabalha só com o que recebeu.
 
 ```ts
 export function visualizarExtrato(operacoes: Operacao[]) {
@@ -14,95 +14,57 @@ export function visualizarExtrato(operacoes: Operacao[]) {
 
 ## Objetivo
 
-Ajustar `sacar`, `depositar` e `visualizarSaldo` para seguirem o mesmo modelo: **tudo o que a função usa entra por parâmetro, e tudo o que ela muda sai pelo retorno**. Quem passa os dados do `cliente` para as funções é o [index.ts](index.ts).
+A ideia é levar `sacar`, `depositar` e `visualizarSaldo` para o mesmo modelo da `visualizarExtrato`. Tudo o que a função usa entra por parâmetro, e tudo o que ela muda sai pelo retorno. Quem pega os dados do `cliente` e entrega para as funções passa a ser o [index.ts](index.ts).
 
-No fim, o arquivo `modulos.ts` não pode ter nenhum `import { cliente }`.
+No fim, o `modulos.ts` não pode ter nenhum `import { cliente }`.
 
-## Requisitos
+## O que precisa ser feito
 
-### 1. `visualizarSaldo`
+### `visualizarSaldo`
 
-1. [ ] Receber um único parâmetro, `saldo: number`.
-2. [ ] Não ler nem alterar nada de `cliente`.
-3. [ ] Formatar o valor recebido com `formatarMoeda`.
-4. [ ] Exibir no terminal a mensagem no formato `Saldo atual: R$ 100,00`.
-5. [ ] Não devolver nada (`void`).
+É a mais simples, então vale começar por ela. A função passa a receber só o saldo, `saldo: number`, e não toca em `cliente`. Ela formata o valor com `formatarMoeda` e mostra no terminal uma mensagem como `Saldo atual: R$ 100,00`. Não devolve nada.
 
-### 2. `depositar`
+### `depositar`
 
-1. [ ] Receber três parâmetros, nesta ordem:
-   - `saldo: number`, o saldo atual da conta;
-   - `operacoes: Operacao[]`, o extrato atual;
-   - `valor: number`, o valor digitado para o depósito.
-2. [ ] Não ler nem alterar nada de `cliente`.
-3. [ ] Não alterar a lista `operacoes` recebida: sem `push`, `splice`, `pop` ou atribuição em posições do array.
-4. [ ] Criar a operação com os campos:
-   - `data`: a data e hora atual, com `new Date().toISOString()`;
-   - `tipo`: `"DEPOSITO"`;
-   - `valor`: o valor do depósito, positivo.
-5. [ ] **Depósito recusado.** Se o valor não for maior que zero (zero, negativo ou texto convertido em `NaN`):
-   1. [ ] Acrescentar à operação o campo `erro` com a mensagem `"Valor de depósito inválido."`.
-   2. [ ] Devolver o mesmo saldo recebido.
-   3. [ ] Devolver uma lista nova com todas as operações recebidas e a operação recusada no final.
-6. [ ] **Depósito aprovado.** Se o valor for maior que zero:
-   1. [ ] Devolver o saldo recebido somado ao valor.
-   2. [ ] Devolver uma lista nova com todas as operações recebidas e a operação aprovada no final, sem o campo `erro`.
-7. [ ] Devolver sempre um objeto do tipo `ResultadoOperacao`.
+A função recebe três parâmetros, nesta ordem: o saldo atual da conta (`saldo: number`), o extrato atual (`operacoes: Operacao[]`) e o valor que a pessoa digitou (`valor: number`). Ela não lê nem altera `cliente`, e também não pode alterar a lista `operacoes` que recebeu. Nada de `push`, `splice`, `pop` ou atribuição em posições do array.
 
-### 3. `sacar`
+Todo depósito, aprovado ou não, gera uma operação com a data e hora atual (`new Date().toISOString()`), o tipo `"DEPOSITO"` e o valor do depósito, positivo.
 
-1. [ ] Receber três parâmetros, nesta ordem:
-   - `saldo: number`, o saldo atual da conta;
-   - `operacoes: Operacao[]`, o extrato atual;
-   - `valor: number`, o valor digitado para o saque.
-2. [ ] Não ler nem alterar nada de `cliente`.
-3. [ ] Não alterar a lista `operacoes` recebida: sem `push`, `splice`, `pop` ou atribuição em posições do array.
-4. [ ] Criar a operação com os campos:
-   - `data`: a data e hora atual, com `new Date().toISOString()`;
-   - `tipo`: `"SAQUE"`;
-   - `valor`: o valor do saque, negativo (um saque de `50` é registrado como `-50`).
-5. [ ] Manter as mesmas validações de hoje, na mesma ordem:
-   1. [ ] Se o saldo não for maior que zero, recusar com a mensagem `"Saldo insuficiente."`.
-   2. [ ] Se o valor for maior que o saldo, recusar com a mensagem `"Valor de saque não pode ser maior que saldo."`.
-6. [ ] **Saque recusado.** Em qualquer um dos casos acima:
-   1. [ ] Acrescentar à operação o campo `erro` com a mensagem correspondente.
-   2. [ ] Devolver o mesmo saldo recebido.
-   3. [ ] Devolver uma lista nova com todas as operações recebidas e a operação recusada no final.
-7. [ ] **Saque aprovado.** Se passar nas validações:
-   1. [ ] Devolver o saldo recebido menos o valor. Sacar o saldo inteiro é permitido e deixa o saldo em zero.
-   2. [ ] Devolver uma lista nova com todas as operações recebidas e a operação aprovada no final, sem o campo `erro`.
-8. [ ] Devolver sempre um objeto do tipo `ResultadoOperacao`.
+O depósito é recusado quando o valor não é maior que zero. Isso inclui zero, número negativo e texto, que vira `NaN` ao passar pelo `Number`. Nesse caso a operação ganha o campo `erro` com a mensagem `"Valor de depósito inválido."`, o saldo volta igual ao que chegou e a operação recusada entra no fim de uma lista nova, junto com todas as que já existiam.
 
-### 4. `tipos.ts`
+Se o valor for maior que zero, o depósito é aprovado: a função devolve o saldo somado ao valor e uma lista nova com a operação no fim, sem o campo `erro`.
 
-1. [ ] Criar e exportar o tipo `ResultadoOperacao` com dois campos:
-   - `saldo: number`;
-   - `operacoes: Operacao[]`.
-2. [ ] Não alterar os tipos `Operacao` e `Cliente`.
+Nos dois casos o retorno é um `ResultadoOperacao`.
 
-### 5. `index.ts`
+### `sacar`
 
-1. [ ] Na opção **1 - Depositar**:
-   1. [ ] Chamar `depositar` com `cliente.saldo`, `cliente.operacoes` e o valor digitado.
-   2. [ ] Guardar o `saldo` devolvido em `cliente.saldo`.
-   3. [ ] Guardar as `operacoes` devolvidas em `cliente.operacoes`.
-2. [ ] Na opção **2 - Sacar**:
-   1. [ ] Chamar `sacar` com `cliente.saldo`, `cliente.operacoes` e o valor digitado.
-   2. [ ] Guardar o `saldo` devolvido em `cliente.saldo`.
-   3. [ ] Guardar as `operacoes` devolvidas em `cliente.operacoes`.
-3. [ ] Na opção **3 - Ver saldo**, chamar `visualizarSaldo` com `cliente.saldo`.
-4. [ ] O `index.ts` é o único arquivo, além de `constantes.ts`, que pode usar `cliente`.
+Os parâmetros são os mesmos do depósito e na mesma ordem: `saldo`, `operacoes` e `valor`. Valem as mesmas restrições: não mexer em `cliente` e não alterar a lista recebida.
 
-### 6. `modulos.ts`
+A operação de saque leva a data e hora atual, o tipo `"SAQUE"` e o valor **negativo**. Um saque de `50` fica registrado como `-50`.
 
-1. [ ] Remover o `import { cliente } from "./constantes"`.
-2. [ ] Importar `ResultadoOperacao` de `./tipos`.
-3. [ ] Não ter nenhuma ocorrência da palavra `cliente` no arquivo.
-4. [ ] Não alterar `formatarMoeda` nem `visualizarExtrato`.
+As validações continuam as de hoje, na mesma ordem. Primeiro, se o saldo não for maior que zero, o saque é recusado com `"Saldo insuficiente."`. Depois, se o valor for maior que o saldo, é recusado com `"Valor de saque não pode ser maior que saldo."`. Quando o saque é recusado, a operação ganha o campo `erro` com a mensagem do caso, o saldo volta igual e a operação recusada entra no fim de uma lista nova.
 
-### 7. `constantes.ts`
+Se passar pelas duas validações, a função devolve o saldo menos o valor e uma lista nova com a operação no fim, sem `erro`. Sacar o saldo inteiro é permitido e deixa a conta zerada.
 
-1. [ ] Não alterar o arquivo. A conta continua começando com saldo de R$ 100,00 e extrato vazio.
+O retorno também é sempre um `ResultadoOperacao`.
+
+### `tipos.ts`
+
+Crie e exporte o tipo `ResultadoOperacao`, com os campos `saldo: number` e `operacoes: Operacao[]`. Os tipos `Operacao` e `Cliente` ficam como estão.
+
+### `index.ts`
+
+O `index.ts` passa a ser o único lugar, fora o `constantes.ts`, que usa `cliente`.
+
+Na opção **1 - Depositar**, ele chama `depositar` com `cliente.saldo`, `cliente.operacoes` e o valor digitado, e guarda o resultado de volta: o `saldo` devolvido vai para `cliente.saldo` e as `operacoes` devolvidas vão para `cliente.operacoes`. A opção **2 - Sacar** funciona do mesmo jeito, chamando `sacar`. Na opção **3 - Ver saldo**, basta chamar `visualizarSaldo(cliente.saldo)`.
+
+### `modulos.ts`
+
+O `import { cliente } from "./constantes"` sai, e entra o import de `ResultadoOperacao` de `./tipos`. A palavra `cliente` não pode aparecer em nenhum lugar do arquivo, nem em comentário. `formatarMoeda` e `visualizarExtrato` ficam como estão.
+
+### `constantes.ts`
+
+Não mexa neste arquivo. A conta continua começando com R$ 100,00 de saldo e o extrato vazio.
 
 ## Assinaturas esperadas
 
@@ -119,7 +81,7 @@ export function depositar(saldo: number, operacoes: Operacao[], valor: number): 
 export function sacar(saldo: number, operacoes: Operacao[], valor: number): ResultadoOperacao
 ```
 
-O retorno deve seguir este formato:
+O retorno de `sacar` e `depositar` segue este formato:
 
 ```ts
 return { saldo: novoSaldo, operacoes: [...operacoes, operacao] };
@@ -127,13 +89,13 @@ return { saldo: novoSaldo, operacoes: [...operacoes, operacao] };
 
 ## Ponto para pensar
 
-Se `depositar` fizesse `operacoes.push(operacao)` no parâmetro, o `cliente.operacoes` mudaria mesmo sem o `index.ts` guardar o retorno. Já `saldo = saldo + valor` no parâmetro não muda o `cliente.saldo`. Por que essa diferença existe, e por que é melhor devolver uma lista nova em vez de usar `push`?
+Se `depositar` fizesse `operacoes.push(operacao)` no parâmetro, o `cliente.operacoes` mudaria mesmo sem o `index.ts` guardar o retorno. Já `saldo = saldo + valor` no parâmetro não muda o `cliente.saldo`. Por que essa diferença existe? E por que é melhor devolver uma lista nova do que usar `push`?
 
-Escreva a resposta em duas ou três linhas, em um comentário no topo do `modulos.ts`.
+Responda em duas ou três linhas, num comentário no topo do `modulos.ts`.
 
 ## Como testar
 
-Rode o programa e faça a sequência abaixo. O saldo inicial é R$ 100,00.
+Rode o programa e siga a sequência abaixo, começando com o saldo inicial de R$ 100,00.
 
 | Passo | Ação | Saldo esperado |
 |---|---|---|
@@ -144,24 +106,22 @@ Rode o programa e faça a sequência abaixo. O saldo inicial é R$ 100,00.
 | 5 | Depositar `abc` (recusado) | R$ 0,00 |
 | 6 | Ver saldo | R$ 0,00 |
 
-Depois rode `pnpm typecheck` e confira se não há erros nos arquivos do `banco-v-1`.
+Depois rode `pnpm typecheck` e confira se não aparece erro nos arquivos do `banco-v-1`.
 
 ## Defesa
 
-Além do código, cada aluno deve defender as mudanças em uma exposição em sala, mostrando o próprio código.
+Além do código, cada um vai apresentar as mudanças em sala, mostrando o próprio código. São 5 minutos por pessoa, e no final a turma pode fazer perguntas.
 
-A exposição deve passar por três partes:
+A apresentação passa por três partes:
 
-1. **O que mudou.** Para cada função alterada, mostrar a assinatura antes e depois e explicar o que mudou no comportamento.
-2. **Vantagens x desvantagens.** Comparar a versão que lia `cliente` direto com a versão que recebe tudo por parâmetro. Apresentar pelo menos três vantagens e duas desvantagens, cada uma com um exemplo concreto do próprio código.
-3. **Por que das decisões.** Justificar as escolhas feitas durante o trabalho, respondendo:
+1. **O que mudou.** Para cada função alterada, mostre a assinatura antes e depois e explique o que mudou no comportamento.
+2. **Vantagens e desvantagens.** Compare a versão que lia `cliente` direto com a que recebe tudo por parâmetro. Traga pelo menos três vantagens e duas desvantagens, cada uma com um exemplo tirado do seu código.
+3. **Por que você decidiu assim.** Explique as escolhas que fez durante o trabalho. Estas perguntas ajudam a guiar:
    1. Por que a ordem dos parâmetros ficou essa?
-   2. Por que o saldo e a lista voltam pelo `return` em vez de serem alterados dentro da função?
-   3. Por que criar uma lista nova em vez de usar `push`? Qual é o custo dessa escolha?
+   2. Por que o saldo e a lista voltam pelo `return`, em vez de serem alterados dentro da função?
+   3. Por que criar uma lista nova em vez de usar `push`? Quanto custa essa escolha?
    4. Por que as validações ficaram dentro de `sacar` e `depositar`, e não no `index.ts`?
-   5. Que outra solução foi considerada e por que foi descartada?
-
-Cada aluno tem 5 minutos para a exposição, e a turma pode fazer perguntas no final.
+   5. Que outra solução você chegou a considerar, e por que desistiu dela?
 
 ## Critérios de avaliação
 
@@ -172,5 +132,5 @@ Cada aluno tem 5 minutos para a exposição, e a turma pode fazer perguntas no f
 | `index.ts` atualiza `cliente.saldo` e `cliente.operacoes` com o retorno das funções | 15% |
 | Sequência de teste com os saldos esperados | 10% |
 | Resposta do "Ponto para pensar" | 5% |
-| Defesa: vantagens x desvantagens com exemplos do código | 15% |
+| Defesa: vantagens e desvantagens com exemplos do código | 15% |
 | Defesa: justificativa das decisões | 15% |
