@@ -86,10 +86,30 @@ export function formatarMoeda(valor: number) {
 
 export function visualizarExtrato(operacoes: Operacao[]) {
   for (let operacao of operacoes) {
-    let tipo = "Tipo de operação: ";
+    let tipo = "Tipo de operação: "
+    const data = formatarData(operacao.data)
 
-    if (operacao.tipo === "DEPOSITO") tipo.concat(operacao.tipo);
+    if (operacao.tipo === "DEPOSITO")
+      tipo = tipo.concat(operacao.tipo)
 
-    if (operacao.tipo === "SAQUE") tipo.concat(operacao.tipo);
+    if (operacao.tipo === "SAQUE")
+      tipo = tipo.concat(operacao.tipo)
+
+    console.log("-".repeat(50))
+    console.log(tipo)
+    console.log("Data: ".concat(data))
+    console.log("Valor: ".concat(operacao.valor.toString()))
+    console.log("-".repeat(50))
   }
+}
+
+
+export function formatarData(data: string) {
+  return new Date(data).toLocaleString(
+    "pt-BR",
+    {
+      dateStyle: "long",
+      timeStyle: "long"
+    }
+  )
 }

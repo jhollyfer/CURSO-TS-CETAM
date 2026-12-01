@@ -1,3 +1,16 @@
+export type User = {
+  senha: string;
+  email: string;
+  nome: string;
+  telefone?: string | null
+  papel: 'GERENTE' | 'CLIENTE'
+}
+
+export type Gerente = {
+  user: User
+  matricula: string
+}
+
 export type Operacao = {
   data: string;
   tipo: "SAQUE" | "DEPOSITO";
@@ -8,6 +21,7 @@ export type Operacao = {
 };
 
 export type Cliente = {
+  user: User;
   agencia: number;
   conta: string;
   saldo: number;

@@ -1,6 +1,7 @@
 //github.com/jhollyfer/CURSO-TS-CETAM/readme.md
 import { input } from "#core/input.ts";
-import { depositar, sacar, visualizarSaldo } from "./modulos";
+import { cliente } from "./constantes";
+import { depositar, sacar, visualizarExtrato, visualizarSaldo } from "./modulos";
 
 let opcao: number;
 
@@ -25,6 +26,10 @@ do {
       break;
     case 3:
       visualizarSaldo();
+      break;
+    case 4:
+      // console.log(JSON.stringify(cliente.operacoes, null, 2))
+      visualizarExtrato(cliente.operacoes)
       break;
     default:
       console.log("Opção inválida. Tente novamente.");
