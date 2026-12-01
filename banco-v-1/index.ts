@@ -1,37 +1,31 @@
 //github.com/jhollyfer/CURSO-TS-CETAM/readme.md
-import { input } from "#core/input.ts";
-import { cliente } from "./constantes";
-import { depositar, sacar, visualizarExtrato, visualizarSaldo } from "./modulos";
+// Ponto de entrada: faz o login e abre o menu de acordo com o papel.
+// Os usuários de exemplo estão em dados.ts.
+import { entrar } from "./autenticacao";
+import { lerSenha, lerTexto } from "./entrada";
+import { executarMenuCliente } from "./menu-cliente";
+import { executarMenuGerente } from "./menu-gerente";
 
-let opcao: number;
-
-do {
-  console.log("========================");
-  console.log("1 - Depositar");
-  console.log("2 - Sacar");
-  console.log("3 - Ver saldo");
-  console.log("4 - Ver extrato");
-  console.log("0 - Sair");
-  console.log("========================");
-  opcao = Number(input("Digite opção: "));
-
-  switch (opcao) {
-    case 1:
-      const d = Number(input("Digite valor para depósito: "));
-      depositar(d);
-      break;
-    case 2:
-      const s = Number(input("Digite valor para saque: "));
-      sacar(s);
-      break;
-    case 3:
-      visualizarSaldo();
-      break;
-    case 4:
-      // console.log(JSON.stringify(cliente.operacoes, null, 2))
-      visualizarExtrato(cliente.operacoes)
-      break;
-    default:
-      console.log("Opção inválida. Tente novamente.");
+while (true) {
+  console.log("======== BANCO ========");
+  const email = lerTexto("E-mail (Enter para fechar o programa): ");
+  if (email === "") {
+    break;
   }
-} while (opcao !== 0);
+  const senha = lerSenha("Senha: ");
+
+  const resultado = entrar(email, senha);
+  if (!resultado.sucesso) {
+    console.log(resultado.motivo);
+    continue;
+  }
+
+  const sessao = resultado.dados;
+  if (sessao.papel === "GERENTE") {
+    executarMenuGerente(sessao.gerente);
+  } else {
+    executarMenuCliente(sessao.cliente);
+  }
+}
+
+console.log("Até logo!");
