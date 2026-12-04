@@ -1,4 +1,5 @@
 import fastify from "fastify";
+import { UserRoutes } from "./routes";
 
 const server = fastify();
 
@@ -20,5 +21,7 @@ server.get("/", function (request, response) {
 
   return response.send("Hello World!");
 });
+
+server.register(UserRoutes(route));
 
 server.listen(options, handler);
